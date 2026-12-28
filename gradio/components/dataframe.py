@@ -633,7 +633,7 @@ class Dataframe(Component):
             ]
             for cell in cells:
                 row_display.append(cell["display_value"])
-                row_styling.append(style_dict.get(cell["id"], ""))
+                row_styling.append(style_dict.get(cell.get("id", ""), ""))
             metadata["display_value"].append(row_display)
             metadata["styling"].append(row_styling)
         return metadata

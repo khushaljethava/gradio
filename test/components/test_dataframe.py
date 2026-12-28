@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
+from pandas.io.formats.style import Styler
 
 import gradio as gr
 from gradio.components.dataframe import DataframeData
@@ -345,6 +346,32 @@ class TestDataframe:
                 ],
             },
         }
+
+    def test_dataframe_postprocess_styler_without_cell_ids(self):
+        component = gr.Dataframe(interactive=False)
+        df = pd.DataFrame({"model": ["A", "B"], "score": [0.2, 0.9]})
+
+        def postprocess(cell_ids: bool, highlight: bool):
+            styler = Styler(df, cell_ids=cell_ids)
+            styler.format({"score": "{:.0%}"})
+            if highlight:
+                styler.highlight_max(subset=["score"], color="yellow")
+            return component.postprocess(styler).model_dump()
+
+        for highlight, last_style in [
+            (False, ""),
+            (True, "background-color: yellow"),
+        ]:
+            output = postprocess(cell_ids=False, highlight=highlight)
+            assert output == {
+                "data": [["A", 0.2], ["B", 0.9]],
+                "headers": ["model", "score"],
+                "metadata": {
+                    "display_value": [["A", "20%"], ["B", "90%"]],
+                    "styling": [["", ""], ["", last_style]],
+                },
+            }
+            assert output == postprocess(cell_ids=True, highlight=highlight)
 
     def test_dataframe_hidden_columns(self):
         """Test that hidden columns are properly excluded from the output"""
